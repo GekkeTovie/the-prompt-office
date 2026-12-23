@@ -13,7 +13,7 @@ quarterly performance review and quotes your own words back at you.
 - **Play:** https://the-prompt-office.vercel.app
 - **Source:** https://github.com/GekkeTovie/the-prompt-office
 - **Quest:** [#23938 Role reversal: you work for the AI](https://github.com/pollinations/pollinations/issues/23938)
-- Built by [GekkeTovie](https://github.com/GekkeTovie). MIT licence.
+- Built by [GekkeTovie](https://github.com/GekkeTovie) · [tovie.it.com](https://tovie.it.com). MIT licence.
 
 ![The Prompt Office landing page](docs/screenshots/desktop.jpg)
 
@@ -235,5 +235,5 @@ Checked on 2026-12-23 in this workspace (Node 24, npm 11):
 
 ## Licence
 
-MIT © 2026 GekkeTovie. See [LICENSE](LICENSE). The handbook and prompt texts in `community/` are
+MIT © 2026 [GekkeTovie](https://github.com/GekkeTovie) · [tovie.it.com](https://tovie.it.com). See [LICENSE](LICENSE). The handbook and prompt texts in `community/` are
 released under the same MIT licence.
