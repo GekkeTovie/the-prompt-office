@@ -294,8 +294,12 @@ export default function App({
             #23938
           </a>{' '}
           · built by{' '}
-          <a href="https://github.com/GekkeTovie" target="_blank" rel="noreferrer">
+          <a href="https://github.com/GekkeTovie" target="_blank" rel="noopener noreferrer">
             GekkeTovie
+          </a>{' '}
+          ·{' '}
+          <a href="https://tovie.it.com" target="_blank" rel="noopener noreferrer">
+            tovie.it.com
           </a>{' '}
           · MIT
         </p>
