@@ -1,4 +1,4 @@
-import { ASSIGNMENTS } from '../data/assignments';
+import { ASSIGNMENTS, WEEK_NUMBER } from '../data/assignments';
 import { pointsFor, type Review, type WeeklyReview } from './review';
 
 export type EntryStatus = 'pending' | 'revise' | 'accepted' | 'closed';
@@ -19,6 +19,16 @@ export interface Entry {
   points: number;
 }
 
+/** A closed week kept in the archive: every verdict and the quarterly review, if one was written. */
+export interface ClosedWeek {
+  weekNumber: number;
+  entries: Entry[];
+  weekly: WeeklyReview | null;
+}
+
+/** Oldest weeks drop off beyond this many, so the browser storage stays small. */
+export const MAX_HISTORY = 52;
+
 export interface OfficeState {
   version: 1;
   clockedIn: boolean;
@@ -28,6 +38,8 @@ export interface OfficeState {
   clarified: string[];
   phase: OfficePhase;
   weekly: WeeklyReview | null;
+  /** Closed weeks, oldest first. Verdicts stay readable here after a new week starts. */
+  history: ClosedWeek[];
 }
 
 export function createInitialState(): OfficeState {
@@ -49,7 +61,13 @@ export function createInitialState(): OfficeState {
     clarified: [],
     phase: 'desk',
     weekly: null,
+    history: [],
   };
+}
+
+/** The week on the desk: week 14 for the first week, one more for each week in the archive. */
+export function currentWeekNumber(state: OfficeState): number {
+  return WEEK_NUMBER + state.history.length;
 }
 
 export function clockIn(state: OfficeState): OfficeState {
@@ -175,4 +193,23 @@ export function stampFor(entry: Entry): { label: string; tone: StampTone } {
 /** The week is closed when all five entries have a final status. */
 export function weekClosed(state: OfficeState): boolean {
   return state.entries.every((entry) => entry.status === 'accepted' || entry.status === 'closed');
+}
+
+/**
+ * File the closed week in the archive and put a clean week on the desk.
+ *
+ * - Only a closed week can be filed; on an open week the state is returned unchanged.
+ * - Every entry keeps its deliverable, score, review and remark in the archive.
+ * - The clerk stays clocked in: Monday's memo is waiting straight away.
+ */
+export function startNewWeek(state: OfficeState): OfficeState {
+  if (state.phase !== 'week-done' && state.phase !== 'review-done') return state;
+  if (!weekClosed(state)) return state;
+  const closed: ClosedWeek = {
+    weekNumber: currentWeekNumber(state),
+    entries: state.entries.map((entry) => ({ ...entry })),
+    weekly: state.weekly,
+  };
+  const history = [...state.history, closed].slice(-MAX_HISTORY);
+  return { ...createInitialState(), clockedIn: true, history };
 }

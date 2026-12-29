@@ -1,6 +1,6 @@
 import { ASSIGNMENTS } from '../data/assignments';
 import { RATINGS, type Rating, type WeeklyReview } from './review';
-import { createInitialState, type Entry, type EntryStatus, type OfficePhase, type OfficeState } from './office';
+import { createInitialState, MAX_HISTORY, type ClosedWeek, type Entry, type EntryStatus, type OfficePhase, type OfficeState } from './office';
 
 const STATE_KEY = 'prompt_office_state_v1';
 const DRAFT_PREFIX = 'prompt_office_draft_v1';
@@ -46,6 +46,20 @@ function readEntry(value: unknown, index: number): Entry | null {
   return { assignmentId: fallback.id, deliverable: e.deliverable, revisions, status: e.status, score, review, remark, hint, points };
 }
 
+function readClosedWeek(value: unknown): ClosedWeek | null {
+  if (!value || typeof value !== 'object') return null;
+  const w = value as Record<string, unknown>;
+  if (typeof w.weekNumber !== 'number' || !Number.isFinite(w.weekNumber) || w.weekNumber < 1) return null;
+  if (!Array.isArray(w.entries) || w.entries.length !== ASSIGNMENTS.length) return null;
+  const entries = w.entries.map((item, index) => readEntry(item, index));
+  if (entries.some((entry) => entry === null)) return null;
+  return {
+    weekNumber: Math.floor(w.weekNumber),
+    entries: entries as Entry[],
+    weekly: readWeekly(w.weekly),
+  };
+}
+
 /** Load and validate saved office state. Corrupt or foreign state falls back to a fresh week. */
 export function loadState(): OfficeState {
   const store = storage();
@@ -65,6 +79,9 @@ export function loadState(): OfficeState {
     const currentIndexRaw = typeof data.currentIndex === 'number' ? Math.floor(data.currentIndex) : 0;
     const currentIndex = Math.min(Math.max(currentIndexRaw, 0), ASSIGNMENTS.length);
     const clarified = Array.isArray(data.clarified) ? data.clarified.filter((id): id is string => typeof id === 'string' && ASSIGNMENTS.some((a) => a.id === id)) : [];
+    const history = Array.isArray(data.history)
+      ? (data.history.map(readClosedWeek).filter((week): week is ClosedWeek => week !== null).slice(-MAX_HISTORY))
+      : [];
     return {
       version: 1,
       clockedIn: data.clockedIn === true,
@@ -73,6 +90,7 @@ export function loadState(): OfficeState {
       clarified,
       phase: phase === 'review-done' && !weekly ? 'week-done' : phase,
       weekly,
+      history,
     };
   } catch {
     return createInitialState();
