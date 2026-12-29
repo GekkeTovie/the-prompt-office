@@ -36,6 +36,12 @@ quarterly performance review and quotes your own words back at you.
 - After Friday, ask ORACLE-9 for your **quarterly performance review**: a formal headline, a
   three-to-five sentence review of your week, a word-for-word quote from your own submissions, a
   rating stamp, and whether you are promoted.
+- Friday's detailed verdict stays on file when the week closes: the last verdict of the week is
+  shown on the end-of-week panel and on the certificate, also after a reload.
+- Press **Start a new week** on the end-of-week panel. A clean week starts on Monday with a fresh
+  timesheet and empty form. The closed week stays in **The archive**: each closed week lists the
+  final verdicts, feedback and quarterly review of all five days, and the week number moves up by
+  one (week 14, week 15, and so on).
 - Read the **hand-written specimen** on the landing page before signing in. It is a training copy
   typed by hand (Monday's memo, a specimen submission, a specimen grading). No model is called for
   it and it never touches your timesheet.
@@ -153,7 +159,7 @@ machinery for another office:
 npm install
 npm run dev        # http://localhost:3006
 npm run typecheck  # tsc -b --pretty false
-npm test           # vitest run (48 unit tests)
+npm test           # vitest run (56 unit tests)
 npm run build      # tsc -b && vite build
 npm run preview    # serves dist on http://localhost:4177
 ```
@@ -162,8 +168,9 @@ npm run preview    # serves dist on http://localhost:4177
 
 - **Unit tests** (`src/engine/*.test.ts`, `src/data/assignments.test.ts`) cover the local screen,
   the review and weekly validators, scoring, the office state machine (first pass, revision,
-  second return, week end, clarifications, stamps), state storage and drafts, the deck shape, and
-  that the hand-written specimen obeys Monday's rules.
+  second return, week end, clarifications, stamps), starting a new week while the closed week and
+  its Friday feedback go to the archive, state storage and drafts, the deck shape, and that the
+  hand-written specimen obeys Monday's rules.
 - **Browser smoke test**: `e2e/smoke.mjs` starts `vite preview`, drives Chromium through Playwright
   and writes `e2e/report.json`. It needs Playwright with Chromium. On this cloud VM Playwright lives
   in `/tmp/pw` and needs the local sysroot and font config:
@@ -186,7 +193,7 @@ or any page error.
 index.html                 page shell and meta
 src/main.tsx               fonts, OAuth callback before React mounts
 src/App.tsx                office state, sign-in, review and weekly calls, draft persistence
-src/components/            Header, Landing, Specimen, OfficeDesk, Timesheet, WeeklyPanel, Art (SVG portrait, stamps)
+src/components/            Header, Landing, Specimen, OfficeDesk, Timesheet, WeeklyPanel, VerdictCard, Archive, Art (SVG portrait, stamps)
 src/data/                  assignments.ts (the week deck), specimen.ts (hand-written training copy)
 src/engine/api.ts          Pollinations client (chat, JSON chat with one retry, errors)
 src/engine/oauth.ts        Pollinations Pay sign-in (OAuth code + PKCE, session token, drafts)
@@ -202,10 +209,10 @@ docs/screenshots/          desktop and phone screenshots used in this README
 
 ## Development status
 
-Checked on 2026-12-23 in this workspace (Node 24, npm 11):
+Checked on 2026-12-29 in this workspace (Node 24, npm 11):
 
 - `npm run typecheck` — passes (`tsc -b`, strict).
-- `npm test` — 48 of 48 unit tests pass (5 files).
+- `npm test` — 56 of 56 unit tests pass (5 files).
 - `npm run build` — passes (Vite, static `dist/`).
 - `node e2e/smoke.mjs` — passes, exit 0, **0 console errors and 0 page errors** on desktop
   (1280×900) and phone (390×844). It verifies:
@@ -219,7 +226,10 @@ Checked on 2026-12-23 in this workspace (Node 24, npm 11):
     first-time passes, 450 Brownie Points; quarterly review shows the headline, the quoted line,
     rating and promotion stamps; every request carried the player's Bearer token, asked for a JSON
     object, used `openai/gpt-5.4-nano`; state and certificate survive a reload with no extra call
-    (7 calls total);
+    (7 calls total); Friday's verdict and detailed feedback stay visible after the week closes and
+    after a reload; **Start a new week** opens a clean week 15 (Monday's memo, empty form, fresh
+    timesheet) while week 14 stays in the archive with all five verdicts, Friday's feedback and the
+    quarterly review, also after a reload, still with no extra model call;
   - phone 390×844: clock in, submit, accept, no horizontal overflow, every visible button at least
     36 px tall.
 - **Live signed-in marking was not tested.** There is no Pollinations key in this workspace, and a
