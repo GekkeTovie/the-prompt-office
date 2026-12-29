@@ -5,9 +5,11 @@ import { beginSignIn, clearAuth, getAuth, type AuthSession, type SignInOutcome }
 import {
   canAskForClarification,
   clockIn,
+  currentWeekNumber,
   finishWeeklyReview,
   markClarified,
   recordReview,
+  startNewWeek,
   type OfficeState,
 } from './engine/office';
 import type { Notice } from './engine/notice';
@@ -146,6 +148,21 @@ export default function App({
     setState((prev) => markClarified(prev, task.id));
   }
 
+  function handleStartNewWeek(): void {
+    const next = startNewWeek(state);
+    if (next === state) return;
+    const closed = currentWeekNumber(state);
+    const opened = currentWeekNumber(next);
+    setState(next);
+    setDraft('');
+    setDraftFor('');
+    setBanner(null);
+    setNotice({
+      tone: 'ok',
+      text: `Week ${opened} is open. Monday's memo is on your desk. Week ${closed} is filed in the archive with every verdict.`,
+    });
+  }
+
   async function handleSubmit(): Promise<void> {
     if (busy) return;
     const idx = state.currentIndex;
@@ -259,7 +276,7 @@ export default function App({
       <a className="skip-link" href="#main">
         Skip to the desk
       </a>
-      <Header auth={auth} onSignIn={() => void handleSignIn()} onSignOut={handleSignOut} />
+      <Header weekNumber={currentWeekNumber(state)} auth={auth} onSignIn={() => void handleSignIn()} onSignOut={handleSignOut} />
       {banner && (
         <div className={`banner banner--${banner.tone}`} role="status" aria-live="polite">
           <p>{banner.text}</p>
@@ -278,6 +295,7 @@ export default function App({
           onSubmit={() => void handleSubmit()}
           onAskMemo={handleAskMemo}
           onAskWeekly={() => void handleWeekly()}
+          onStartNewWeek={handleStartNewWeek}
           busy={busy}
           notice={notice}
           auth={auth}
