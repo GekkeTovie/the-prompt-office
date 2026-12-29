@@ -505,6 +505,12 @@ try {
     assert(timesheet.includes('450'), 'timesheet total should be 450');
     assert((timesheet.match(/Filed — accepted/gi) ?? []).length >= 5, 'timesheet should show five accepted stamps');
     assert(await page.getByRole('button', { name: 'Request your quarterly performance review' }).isVisible(), 'weekly review button missing');
+    assert(await page.getByRole('button', { name: 'Start a new week' }).isVisible(), 'start new week button missing');
+    // Friday's detailed feedback must stay readable after the week closes.
+    const fridayClosed = await page.locator('.closed-week .verdict').innerText();
+    assert(fridayClosed.includes('The true line is specific, the lie is harmless'), 'Friday verdict feedback missing after the week closed');
+    assert(fridayClosed.includes('Accepted. The week is filed.'), 'Friday remark missing after the week closed');
+    assert(fridayClosed.includes('9/10') || fridayClosed.includes('9'), 'Friday score missing after the week closed');
     report.screenshots.push(await shot(page, 'desktop-week.jpg'));
 
     // Quarterly review
@@ -529,7 +535,42 @@ try {
     await page.reload({ waitUntil: 'networkidle' });
     await page.locator('.weekly--cert').waitFor({ state: 'visible' });
     assert((await page.locator('.weekly--cert').innerText()).includes('A Week of Adequate Filing'), 'certificate lost after reload');
+    assert((await page.locator('.closed-week .verdict').innerText()).includes('The true line is specific'), 'Friday verdict feedback lost after reload');
     assert(log.calls.length === 7, `reload should not call the model again (calls: ${log.calls.length})`);
+
+    // Start a new week: clean desk, earlier week and its feedback kept in the archive
+    await page.getByRole('button', { name: 'Start a new week' }).click();
+    await page.locator('#deliverable').waitFor({ state: 'visible' });
+    assert((await page.locator('.memo__title').innerText()).includes('Apology to a Toaster'), 'new week should open Monday');
+    const newNotice = await page.locator('.notice').innerText();
+    assert(newNotice.includes('Week 15 is open'), `new week notice missing: ${newNotice}`);
+    assert(/week 15/i.test(await page.locator('.top-strip').innerText()), 'header should show week 15');
+    const freshTimesheet = await page.locator('.timesheet').innerText();
+    assert(/week 15/i.test(freshTimesheet), 'timesheet should show week 15');
+    assert(freshTimesheet.includes('Not yet marked'), 'new timesheet should have unmarked rows');
+    assert(!/Filed — accepted|Filed — returned/i.test(freshTimesheet), 'old stamps should not stay on the new timesheet');
+    assert((await page.locator('.timesheet__total').innerText()).includes('0'), 'new timesheet total should be 0');
+    assert((await page.locator('#deliverable').inputValue()) === '', 'draft should start empty in the new week');
+    await noHorizontalOverflow(page, 'new week desktop');
+    const archive = page.locator('.archive');
+    await archive.scrollIntoViewIfNeeded();
+    const archiveSummary = await archive.locator('summary').innerText();
+    assert(/week 14/i.test(archiveSummary), `archive missing week 14: ${archiveSummary}`);
+    assert(/450 brownie points/i.test(archiveSummary), `archive summary points wrong: ${archiveSummary}`);
+    assert(archiveSummary.includes('A Week of Adequate Filing'), 'archive missing quarterly headline');
+    await archive.locator('summary').click();
+    const archiveText = await archive.innerText();
+    assert(archiveText.includes('The true line is specific'), 'archived Friday feedback missing');
+    assert(archiveText.includes('It was the dial, not you'), 'archived quarterly quote missing');
+    assert(archiveText.includes('Apology to a Toaster'), 'archived Monday verdict missing');
+    report.screenshots.push(await shot(page, 'desktop-archive.jpg'));
+
+    // Reload: the new week and the archive both survive, still no extra model calls
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#deliverable').waitFor({ state: 'visible' });
+    assert((await page.locator('.memo__title').innerText()).includes('Apology to a Toaster'), 'new week lost after reload');
+    assert(/week 14/i.test(await page.locator('.archive summary').innerText()), 'archive lost after reload');
+    assert(log.calls.length === 7, `new week and reload should not call the model (calls: ${log.calls.length})`);
     assert(log.unexpectedApi.length === 0, `unexpected API calls: ${log.unexpectedApi.join(', ')}`);
     assert(errors.length === 0, `signed-in console errors: ${errors.join(' | ')}`);
 
@@ -538,6 +579,9 @@ try {
       points: 450,
       weeklyReviewShown: true,
       stateSurvivedReload: true,
+      fridayFeedbackKept: true,
+      newWeekStarted: true,
+      archiveKeptAfterReload: true,
       errors,
     };
     await context.close();
