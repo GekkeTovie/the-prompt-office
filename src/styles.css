@@ -1766,6 +1766,140 @@ textarea {
 }
 
 /* --------------------------------------------------------------------------
+   Closed week, new week and the archive
+   -------------------------------------------------------------------------- */
+
+.closed-week {
+  margin-bottom: 1.4rem;
+}
+
+.closed-week__title,
+.archive__title {
+  margin: 0.15rem 0 0.8rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.35rem, 2.8vw, 1.8rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.weekly--new {
+  background: var(--paper);
+}
+
+.weekly__title--new {
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+}
+
+.archive {
+  background: var(--card);
+  border: 2px dashed var(--ink);
+  border-radius: 4px;
+  padding: clamp(1rem, 2.6vw, 1.5rem);
+  margin-bottom: 1.4rem;
+}
+
+.archive__copy {
+  margin: 0 0 0.9rem;
+  font-size: 0.97rem;
+  line-height: 1.6;
+  max-width: 40rem;
+}
+
+.archive__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.archive__week {
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+}
+
+.archive__week summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.7rem 0.85rem;
+  min-height: 44px;
+  cursor: pointer;
+  font-family: var(--font-type);
+}
+
+.archive__week summary::marker {
+  color: var(--burnt-deep);
+}
+
+.archive__label {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.78rem;
+  color: var(--burnt-deep);
+}
+
+.archive__meta {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.archive__week[open] summary {
+  border-bottom: 2px solid var(--ink);
+}
+
+.archive__body {
+  padding: 0.9rem 0.85rem 0.05rem;
+}
+
+.archive__cert {
+  margin-bottom: 1rem;
+  padding: 0.8rem 0.9rem;
+  background: var(--card);
+  border-left: 6px solid var(--burnt);
+  border-radius: 0 4px 4px 0;
+}
+
+.archive__cert-title {
+  margin: 0 0 0.3rem;
+  font-family: var(--font-type);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-soft);
+}
+
+.archive__quote {
+  margin: 0.5rem 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.archive__summary {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-type);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.archive__closing {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
    Footer
    -------------------------------------------------------------------------- */
 
