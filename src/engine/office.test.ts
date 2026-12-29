@@ -6,11 +6,14 @@ import {
   canAskForClarification,
   clockIn,
   createInitialState,
+  currentWeekNumber,
   finishWeeklyReview,
   firstTryCount,
+  MAX_HISTORY,
   markClarified,
   recordReview,
   stampFor,
+  startNewWeek,
   totalPoints,
   weekClosed,
   type OfficeState,
@@ -38,10 +41,17 @@ const weekly: WeeklyReview = {
 };
 
 /** Accept all five days in order. */
-function playWeek(state: OfficeState): OfficeState {
+function playWeek(state: OfficeState, fridayReview = 'The toaster accepts. A tidy piece of filing.'): OfficeState {
   let next = state;
   for (let i = 0; i < ASSIGNMENTS.length; i += 1) {
-    next = recordReview(next, review({ score: 8 + (i % 2), nextAssignmentHint: i === 4 ? '' : 'More tomorrow.' }));
+    next = recordReview(
+      next,
+      review({
+        score: 8 + (i % 2),
+        review: i === 4 ? fridayReview : 'The toaster accepts. A tidy piece of filing.',
+        nextAssignmentHint: i === 4 ? '' : 'More tomorrow.',
+      }),
+    );
   }
   return next;
 }
@@ -172,5 +182,92 @@ describe('office state machine', () => {
     expect(weekClosed(state)).toBe(true);
     expect(totalPoints(state)).toBe(5 * 20);
     expect(acceptedCount(state)).toBe(0);
+  });
+
+  it('starts a clean new week and archives the closed week with Friday feedback', () => {
+    const fridayText = 'The true line is specific, the lie is harmless, and the wish starts with I wish.';
+    let state = playWeek(createInitialState(), fridayText);
+    state = { ...state, clarified: ['mon-toaster'] };
+    state = finishWeeklyReview(state, weekly);
+    const before = state;
+
+    const next = startNewWeek(state);
+    expect(next).not.toBe(state);
+    expect(next.phase).toBe('desk');
+    expect(next.currentIndex).toBe(0);
+    expect(next.clockedIn).toBe(true);
+    expect(next.weekly).toBeNull();
+    expect(next.clarified).toEqual([]);
+    expect(next.entries).toHaveLength(5);
+    expect(
+      next.entries.every(
+        (entry) => entry.status === 'pending' && entry.review === null && entry.score === null && entry.points === 0 && entry.deliverable === '',
+      ),
+    ).toBe(true);
+    expect(totalPoints(next)).toBe(0);
+    expect(acceptedCount(next)).toBe(0);
+    expect(weekClosed(next)).toBe(false);
+
+    // The closed week stays on file, including Friday's detailed feedback and the quarterly review.
+    expect(next.history).toHaveLength(1);
+    expect(next.history[0].weekNumber).toBe(14);
+    expect(next.history[0].entries).toHaveLength(5);
+    expect(next.history[0].entries[4].status).toBe('accepted');
+    expect(next.history[0].entries[4].score).toBe(8);
+    expect(next.history[0].entries[4].review).toBe(fridayText);
+    expect(next.history[0].entries[4].remark).toBe(review().remark);
+    expect(next.history[0].weekly?.headline).toBe(weekly.headline);
+    expect(next.history[0].entries[0]).not.toBe(state.entries[0]);
+
+    // The previous state is untouched.
+    expect(before.phase).toBe('review-done');
+    expect(before.weekly?.headline).toBe(weekly.headline);
+    expect(currentWeekNumber(state)).toBe(14);
+    expect(currentWeekNumber(next)).toBe(15);
+  });
+
+  it('keeps Friday feedback when a new week starts without a quarterly review', () => {
+    const fridayText = 'Friday verdict without a quarterly review.';
+    const done = playWeek(createInitialState(), fridayText);
+    expect(done.phase).toBe('week-done');
+    const next = startNewWeek(done);
+    expect(next.phase).toBe('desk');
+    expect(next.weekly).toBeNull();
+    expect(next.history).toHaveLength(1);
+    expect(next.history[0].weekly).toBeNull();
+    expect(next.history[0].entries[4].review).toBe(fridayText);
+    expect(next.entries[4].review).toBeNull();
+  });
+
+  it('refuses to start a new week while the week is still open', () => {
+    const fresh = createInitialState();
+    expect(startNewWeek(fresh)).toBe(fresh);
+    const monday = recordReview(fresh, review());
+    expect(startNewWeek(monday)).toBe(monday);
+  });
+
+  it('archives consecutive weeks oldest first and numbers the new week up', () => {
+    let state = finishWeeklyReview(playWeek(createInitialState(), 'Week 14 Friday.'), weekly);
+    state = startNewWeek(state);
+    expect(currentWeekNumber(state)).toBe(15);
+    state = finishWeeklyReview(playWeek(state, 'Week 15 Friday.'), { ...weekly, headline: 'Another Adequate Week' });
+    state = startNewWeek(state);
+    expect(currentWeekNumber(state)).toBe(16);
+    expect(state.history.map((week) => week.weekNumber)).toEqual([14, 15]);
+    expect(state.history[0].entries[4].review).toBe('Week 14 Friday.');
+    expect(state.history[1].entries[4].review).toBe('Week 15 Friday.');
+    expect(state.history[1].weekly?.headline).toBe('Another Adequate Week');
+    expect(state.entries.every((entry) => entry.review === null)).toBe(true);
+  });
+
+  it('caps the archive at the newest weeks', () => {
+    let state: OfficeState = finishWeeklyReview(playWeek(createInitialState(), 'Friday 14.'), weekly);
+    for (let i = 1; i < MAX_HISTORY + 2; i += 1) {
+      state = finishWeeklyReview(playWeek(startNewWeek(state), `Friday ${14 + i}.`), weekly);
+    }
+    state = startNewWeek(state);
+    expect(state.history).toHaveLength(MAX_HISTORY);
+    expect(state.history[0].weekNumber).toBe(14 + 2);
+    expect(state.history[state.history.length - 1].entries[4].review).toBe(`Friday ${14 + MAX_HISTORY + 1}.`);
   });
 });
