@@ -1,10 +1,12 @@
 import type { AuthSession } from '../engine/oauth';
 
 export function Header({
+  weekNumber,
   auth,
   onSignIn,
   onSignOut,
 }: {
+  weekNumber: number;
   auth: AuthSession | null;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -17,7 +19,7 @@ export function Header({
         <span className="top-strip__dot" aria-hidden="true" />
         <span>Third Floor · Room 3B</span>
         <span className="top-strip__dot" aria-hidden="true" />
-        <span>Week 14 · 1974</span>
+        <span>Week {weekNumber} · 1974</span>
       </div>
       <div className="bar">
         <div className="bar__brand">

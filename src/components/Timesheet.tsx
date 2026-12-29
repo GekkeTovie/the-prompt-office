@@ -1,5 +1,5 @@
-import { ASSIGNMENTS, WEEK_NUMBER } from '../data/assignments';
-import { stampFor, totalPoints, type OfficeState } from '../engine/office';
+import { ASSIGNMENTS } from '../data/assignments';
+import { currentWeekNumber, stampFor, totalPoints, type OfficeState } from '../engine/office';
 import { Stamp } from './Art';
 
 export function Timesheet({ state }: { state: OfficeState }) {
@@ -8,7 +8,7 @@ export function Timesheet({ state }: { state: OfficeState }) {
     <section className="timesheet" aria-labelledby="timesheet-title">
       <header className="timesheet__head">
         <h2 id="timesheet-title">Timesheet</h2>
-        <p>Week {WEEK_NUMBER} · Room 3B</p>
+        <p>Week {currentWeekNumber(state)} · Room 3B</p>
       </header>
       <ol className="timesheet__list">
         {state.entries.map((entry, index) => {
